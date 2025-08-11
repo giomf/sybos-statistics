@@ -7,7 +7,8 @@ edition = "2024"
 anyhow = "1.0.98"
 calamine = "0.30.0"
 clap = { version = "4.5.43", features = ["derive"] }
-plotly = "0.13.5"
+# plotly = "0.13.5"
+plotly = { git = "https://github.com/plotly/plotly.rs" }
 # "regex" and "timezones" are only needed because of https://github.com/pola-rs/polars/issues/23871
 polars = { version = "0.50.0", features = ["lazy", "strings", "regex", "timezones"] }
  

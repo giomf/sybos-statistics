@@ -9,44 +9,47 @@ use anyhow::Result;
 use plotly::{
     BoxPlot, Configuration, Layout, Pie, Plot,
     box_plot::BoxPoints,
-    common::{Anchor, Domain, Font},
+    common::{Anchor, Domain, Font, Marker},
     layout::{Annotation, Axis},
 };
 use polars::prelude::*;
 
-pub fn categories(
-    overview: &DataFrame,
-    detail_fire: &DataFrame,
-    detail_technical: &DataFrame,
-) -> Result<()> {
-    let overview_lables = get_str_vec_from(overview, CATEGORY_COLUMN)?;
-    let overview_values = get_u32_vec_from(overview, "count")?;
+pub fn categories(all: &DataFrame, fire: &DataFrame, technical: &DataFrame) -> Result<()> {
+    let all_lables = get_str_vec_from(all, CATEGORY_COLUMN)?;
+    let all_values = get_u32_vec_from(all, "count")?;
+    let all_colors = vec!["rgb(255,90,90)", "rgb(90,90,255)"];
 
-    let fire_detail_labels = get_str_vec_from(detail_fire, CODE_COLUMN)?;
-    let fire_detail_values = get_u32_vec_from(detail_fire, "count")?;
+    let fire_labels = get_str_vec_from(fire, CODE_COLUMN)?;
+    let fire_values = get_u32_vec_from(fire, "count")?;
+    let fire_colors = gradient_colors(fire_values.len(), (255, 90, 90), (255, 240, 240));
 
-    let technical_detail_labels = get_str_vec_from(detail_technical, CODE_COLUMN)?;
-    let technical_detail_values = get_u32_vec_from(detail_technical, "count")?;
+    let technical_labels = get_str_vec_from(technical, CODE_COLUMN)?;
+    let technical_values = get_u32_vec_from(technical, "count")?;
+    let technical_colors = gradient_colors(technical_values.len(), (90, 90, 255), (240, 240, 255));
 
     let mut plot = Plot::new();
 
-    let overview_trace = Pie::new(overview_values)
-        .labels(overview_lables)
+    let all_trace = Pie::new(all_values)
+        .labels(all_lables)
         .hole(0.4)
         .text_info("label+percent+value")
+        .marker(Marker::new().colors(all_colors))
         .domain(Domain::new().x(&[0.25, 0.75]).y(&[0.5, 1.0]));
-    plot.add_trace(overview_trace);
-    let fire_trace = Pie::new(fire_detail_values)
-        .labels(fire_detail_labels)
+    plot.add_trace(all_trace);
+
+    let fire_trace = Pie::new(fire_values)
+        .labels(fire_labels)
         .hole(0.4)
         .text_info("label+percent+value")
+        .marker(Marker::new().colors(fire_colors))
         .domain(Domain::new().x(&[0.0, 0.5]).y(&[0.0, 0.5]));
     plot.add_trace(fire_trace);
 
-    let technical_trace = Pie::new(technical_detail_values)
-        .labels(technical_detail_labels)
+    let technical_trace = Pie::new(technical_values)
+        .labels(technical_labels)
         .hole(0.4)
         .text_info("label+percent+value")
+        .marker(Marker::new().colors(technical_colors))
         .domain(Domain::new().x(&[0.5, 1.0]).y(&[0.0, 0.5]));
     plot.add_trace(technical_trace);
 
@@ -147,4 +150,31 @@ pub fn get_u32_vec_from(df: &DataFrame, column: &str) -> Result<Vec<u32>> {
 
 pub fn get_f64_vec_from(df: &DataFrame, column: &str) -> Result<Vec<f64>> {
     Ok(df.column(column)?.f64()?.into_no_null_iter().collect())
+}
+
+pub fn gradient_colors(
+    length: usize,
+    start_color: (u8, u8, u8),
+    end_color: (u8, u8, u8),
+) -> Vec<String> {
+    if length == 1 {
+        return vec![format!(
+            "rgb({},{},{})",
+            start_color.0, start_color.1, start_color.2
+        )];
+    }
+
+    let mut colors = Vec::with_capacity(length);
+
+    for i in 0..length {
+        let ratio = i as f64 / (length - 1) as f64;
+
+        let r = (start_color.0 as f64 + (end_color.0 as f64 - start_color.0 as f64) * ratio) as u8;
+        let g = (start_color.1 as f64 + (end_color.1 as f64 - start_color.1 as f64) * ratio) as u8;
+        let b = (start_color.2 as f64 + (end_color.2 as f64 - start_color.2 as f64) * ratio) as u8;
+
+        colors.push(format!("rgb({},{},{})", r, g, b));
+    }
+
+    colors
 }
