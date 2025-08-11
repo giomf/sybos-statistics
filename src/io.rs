@@ -3,6 +3,7 @@ use polars::prelude::*;
 use std::path::Path;
 
 pub const CATEGORY_COLUMN_NAME: &str = "Kategorie";
+pub const CODE_COLUMN_NAME: &str = "Erst-Alarmstichwort";
 
 pub fn read_excel(path: &Path) -> DataFrame {
     let mut excel: Xlsx<_> = open_workbook(path).unwrap();
@@ -36,7 +37,7 @@ fn creaate_dataframe_from_sheet(sheet: &Range<Data>) -> DataFrame {
             col("PLZ"),
             col("Ort"),
             col("Stadtteil"),
-            col("Erst-Alarmstichwort"),
+            col(CODE_COLUMN_NAME),
         ])
         .collect()
         .expect("Failed to select columns from dataframe")

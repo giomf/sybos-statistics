@@ -1,7 +1,9 @@
 mod io;
+mod plot;
 mod processing;
 
-use crate::io::read_excel;
+use crate::{io::read_excel, plot::alarm_plot, processing::Category};
+use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
 
@@ -13,10 +15,22 @@ struct Cli {
     /// Path to the data file
     #[arg(long)]
     data: PathBuf,
+
+    /// Generate alarm statistics
+    #[arg(long)]
+    categories: bool,
 }
 
-fn main() {
+fn main() -> Result<()> {
     let cli = Cli::parse();
-    let df = read_excel(&cli.data);
-    processing::category(df);
+
+    if cli.categories {
+        let df = read_excel(&cli.data);
+        let category = processing::category(df.clone())?;
+        let detail_fire = processing::category_detail(df.clone(), Category::Fire)?;
+        let detail_technical = processing::category_detail(df, Category::TechnicalAid)?;
+        alarm_plot(&category, &detail_fire, &detail_technical)?;
+    }
+
+    Ok(())
 }
