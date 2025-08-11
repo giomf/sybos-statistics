@@ -1,24 +1,31 @@
-use crate::io::{CATEGORY_COLUMN_NAME, CODE_COLUMN_NAME};
+use crate::{
+    io::{CATEGORY_COLUMN, CODE_COLUMN},
+    processing::{
+        DURATION_START_ARRIVED_COLUMN, DURATION_START_ARRIVED_END_COLUMN,
+        DURATION_START_END_COLUMN, DURATION_START_OUT_COLUMN,
+    },
+};
 use anyhow::Result;
 use plotly::{
-    Configuration, Layout, Pie, Plot,
+    BoxPlot, Configuration, Layout, Pie, Plot,
+    box_plot::BoxPoints,
     common::{Anchor, Domain, Font},
-    layout::Annotation,
+    layout::{Annotation, Axis},
 };
 use polars::prelude::*;
 
-pub fn alarm_plot(
+pub fn categories(
     overview: &DataFrame,
     detail_fire: &DataFrame,
     detail_technical: &DataFrame,
 ) -> Result<()> {
-    let overview_lables = get_str_vec_from(overview, CATEGORY_COLUMN_NAME)?;
+    let overview_lables = get_str_vec_from(overview, CATEGORY_COLUMN)?;
     let overview_values = get_u32_vec_from(overview, "count")?;
 
-    let fire_detail_labels = get_str_vec_from(detail_fire, CODE_COLUMN_NAME)?;
+    let fire_detail_labels = get_str_vec_from(detail_fire, CODE_COLUMN)?;
     let fire_detail_values = get_u32_vec_from(detail_fire, "count")?;
 
-    let technical_detail_labels = get_str_vec_from(detail_technical, CODE_COLUMN_NAME)?;
+    let technical_detail_labels = get_str_vec_from(detail_technical, CODE_COLUMN)?;
     let technical_detail_values = get_u32_vec_from(detail_technical, "count")?;
 
     let mut plot = Plot::new();
@@ -45,7 +52,6 @@ pub fn alarm_plot(
 
     let layout = Layout::new()
         .title("Einsätze 2025")
-        .auto_size(true)
         .show_legend(false)
         .annotations(vec![
             Annotation::new()
@@ -81,10 +87,64 @@ pub fn alarm_plot(
     Ok(())
 }
 
+pub fn duration_start_end(start_end: &DataFrame, start_arrived_end: &DataFrame) -> Result<()> {
+    let start_end = get_f64_vec_from(start_end, DURATION_START_END_COLUMN)?;
+    let start_arrived_out = get_f64_vec_from(start_arrived_end, DURATION_START_ARRIVED_END_COLUMN)?;
+
+    let start_end = BoxPlot::<f64, f64>::new(start_end)
+        .name("Start - Ende")
+        .box_points(BoxPoints::All);
+    let start_arrived_out = BoxPlot::<f64, f64>::new(start_arrived_out)
+        .name("Start - Ende (Wenn Angekommen)")
+        .box_points(BoxPoints::All);
+
+    let mut plot = Plot::new();
+    plot.add_trace(start_end);
+    plot.add_trace(start_arrived_out);
+
+    let layout = Layout::new()
+        .title("Einsatzdauer Start - Ende")
+        .show_legend(false)
+        .y_axis(Axis::new().title("Zeit (Stunden)"));
+    plot.set_layout(layout);
+    plot.set_configuration(Configuration::default().responsive(true).fill_frame(true));
+    plot.show();
+    Ok(())
+}
+
+pub fn duration_start_arrived(start_out: &DataFrame, start_arrived: &DataFrame) -> Result<()> {
+    let start_out = get_f64_vec_from(start_out, DURATION_START_OUT_COLUMN)?;
+    let start_arrived = get_f64_vec_from(start_arrived, DURATION_START_ARRIVED_COLUMN)?;
+
+    let start_out = BoxPlot::<f64, f64>::new(start_out)
+        .name("Start - Ausfahrt (Wenn Ausfahrt)")
+        .box_points(BoxPoints::All);
+    let start_arrived = BoxPlot::<f64, f64>::new(start_arrived)
+        .name("Start - Am Einsatzort (Wenn Angekommen)")
+        .box_points(BoxPoints::All);
+
+    let mut plot = Plot::new();
+    plot.add_trace(start_out);
+    plot.add_trace(start_arrived);
+
+    let layout = Layout::new()
+        .title("Einsatzdauer Start - Am Einsatzort")
+        .show_legend(false)
+        .y_axis(Axis::new().title("Zeit (Minuten)"));
+    plot.set_layout(layout);
+    plot.set_configuration(Configuration::default().responsive(true).fill_frame(true));
+    plot.show();
+    Ok(())
+}
+
 pub fn get_str_vec_from<'a>(df: &'a DataFrame, column: &str) -> Result<Vec<&'a str>> {
     Ok(df.column(column)?.str()?.into_no_null_iter().collect())
 }
 
 pub fn get_u32_vec_from(df: &DataFrame, column: &str) -> Result<Vec<u32>> {
     Ok(df.column(column)?.u32()?.into_no_null_iter().collect())
+}
+
+pub fn get_f64_vec_from(df: &DataFrame, column: &str) -> Result<Vec<f64>> {
+    Ok(df.column(column)?.f64()?.into_no_null_iter().collect())
 }

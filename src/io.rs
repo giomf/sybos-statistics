@@ -2,8 +2,12 @@ use calamine::{Data, DataType, Range, Reader, Xlsx, open_workbook};
 use polars::prelude::*;
 use std::path::Path;
 
-pub const CATEGORY_COLUMN_NAME: &str = "Kategorie";
-pub const CODE_COLUMN_NAME: &str = "Erst-Alarmstichwort";
+pub const CATEGORY_COLUMN: &str = "Kategorie";
+pub const CODE_COLUMN: &str = "Erst-Alarmstichwort";
+pub const START_COLUMN: &str = "Erst-Alarmierung";
+pub const END_COLUMN: &str = "Ende";
+pub const ARRIVED_COLUMN: &str = "Am Einsatzort";
+pub const OUT_COLUMN: &str = "Ausfahrt";
 
 pub fn read_excel(path: &Path) -> DataFrame {
     let mut excel: Xlsx<_> = open_workbook(path).unwrap();
@@ -12,10 +16,10 @@ pub fn read_excel(path: &Path) -> DataFrame {
         .expect("Failed to find workspace")
         .unwrap();
 
-    creaate_dataframe_from_sheet(&sheet)
+    create_dataframe_from_sheet(&sheet)
 }
 
-fn creaate_dataframe_from_sheet(sheet: &Range<Data>) -> DataFrame {
+fn create_dataframe_from_sheet(sheet: &Range<Data>) -> DataFrame {
     let columns = transpose(sheet);
     let mut series: Vec<Column> = vec![];
     for column in columns {
@@ -26,18 +30,18 @@ fn creaate_dataframe_from_sheet(sheet: &Range<Data>) -> DataFrame {
         .expect("Failed to create dataframe from series")
         .lazy()
         .select([
-            col(CATEGORY_COLUMN_NAME),
-            date_col("Erst-Alarmierung"),
-            date_col("Ausfahrt"),
-            date_col("Am Einsatzort"),
+            col(CATEGORY_COLUMN),
+            date_col(START_COLUMN),
+            date_col(OUT_COLUMN),
+            date_col(ARRIVED_COLUMN),
             date_col("Wieder einsatzbereit"),
-            col("Ende"),
+            date_col(END_COLUMN),
             col("Straße/Objekt"),
             col("Hausnummer"),
             col("PLZ"),
             col("Ort"),
             col("Stadtteil"),
-            col(CODE_COLUMN_NAME),
+            col(CODE_COLUMN),
         ])
         .collect()
         .expect("Failed to select columns from dataframe")

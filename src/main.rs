@@ -2,7 +2,7 @@ mod io;
 mod plot;
 mod processing;
 
-use crate::{io::read_excel, plot::alarm_plot, processing::Category};
+use crate::{io::read_excel, processing::Category};
 use anyhow::Result;
 use clap::Parser;
 use std::path::PathBuf;
@@ -19,17 +19,29 @@ struct Cli {
     /// Generate alarm statistics
     #[arg(long)]
     categories: bool,
+
+    /// Generate weekdays statistics
+    #[arg(long)]
+    durations: bool,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
+    let df = read_excel(&cli.data);
     if cli.categories {
-        let df = read_excel(&cli.data);
         let category = processing::category(df.clone())?;
-        let detail_fire = processing::category_detail(df.clone(), Category::Fire)?;
-        let detail_technical = processing::category_detail(df, Category::TechnicalAid)?;
-        alarm_plot(&category, &detail_fire, &detail_technical)?;
+        let category_fire = processing::category_detail(df.clone(), Category::Fire)?;
+        let category_technical = processing::category_detail(df.clone(), Category::TechnicalAid)?;
+        plot::categories(&category, &category_fire, &category_technical)?;
+    }
+    if cli.durations {
+        let duratio_start_end = processing::duration_start_end(df.clone())?;
+        let duration_start_arrived_end = processing::duration_start_arrived_end(df.clone())?;
+        let duration_start_arrived = processing::duration_start_arrived(df.clone())?;
+        let duration_start_out = processing::duration_start_out(df.clone())?;
+        plot::duration_start_end(&duratio_start_end, &duration_start_arrived_end)?;
+        plot::duration_start_arrived(&duration_start_out, &duration_start_arrived)?;
     }
 
     Ok(())
