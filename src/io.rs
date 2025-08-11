@@ -2,6 +2,8 @@ use calamine::{Data, DataType, Range, Reader, Xlsx, open_workbook};
 use polars::prelude::*;
 use std::path::Path;
 
+pub const CATEGORY_COLUMN_NAME: &str = "Kategorie";
+
 pub fn read_excel(path: &Path) -> DataFrame {
     let mut excel: Xlsx<_> = open_workbook(path).unwrap();
     let sheet = excel
@@ -23,7 +25,7 @@ fn creaate_dataframe_from_sheet(sheet: &Range<Data>) -> DataFrame {
         .expect("Failed to create dataframe from series")
         .lazy()
         .select([
-            col("Kategorie"),
+            col(CATEGORY_COLUMN_NAME),
             date_col("Erst-Alarmierung"),
             date_col("Ausfahrt"),
             date_col("Am Einsatzort"),

@@ -1,9 +1,9 @@
-mod data;
+mod io;
+mod processing;
 
+use crate::io::read_excel;
 use clap::Parser;
 use std::path::PathBuf;
-
-use crate::data::read_excel;
 
 #[derive(Parser)]
 #[command(name = "Sybose Statistics")]
@@ -18,5 +18,5 @@ struct Cli {
 fn main() {
     let cli = Cli::parse();
     let df = read_excel(&cli.data);
-    dbg!(df);
+    processing::category(df);
 }
